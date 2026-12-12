@@ -70,6 +70,18 @@ bun run preview    # 預覽建置結果
 
 只看畫面或建置也可以用 npm：`npm install` 後可執行 `npm run dev`、`npm run build`、`npm run preview`。本機測試仍需要 bun：`test` 與 `check` 直接呼叫 bun，`test:e2e` 也會用 bun 啟動預覽伺服器。
 
+## 兩次尖峰才亮燈，怎麼驗算？
+
+沿用[單元測試](tests/unit/zscore.test.ts)的暖機資料，把 100 到 104 這五個數字依序輸入六輪。30 筆平均為 102，樣本標準差是 `√(60 / 29) ≈ 1.44`。依 [SciPy 的標準分數定義（此處取 `ddof=1`）](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.zscore.html)，下一筆 400 距離平均值約 207 個標準差。
+
+| 接著輸入 | 連續超標次數 | `anomaly` |
+| --- | --- | --- |
+| 400 | 1 | `false` |
+| 400 | 2 | `true` |
+| 102 | 0 | `false` |
+
+[RollingZ](src/sim/zscore.ts)累積至少 20 筆後才開始計算，絕對值達 3 的樣本不放進基準視窗。因此第二次 400 仍然跟相同的平均值比較。可執行 `bun test tests/unit/zscore.test.ts` 檢查連續尖峰和恢復兩種情境。
+
 ## 測試
 
 ```bash
